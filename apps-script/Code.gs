@@ -192,6 +192,7 @@ function getWishes_() {
       var r = rows[i];
       var show = r[5] === true || String(r[5]).toUpperCase() === 'TRUE';
       if (!show || !r[2] || !r[4]) continue;
+      if (hasBadWords_(r[2], r[3], r[4])) continue; // phòng khi lời chúc không phù hợp vẫn đang tick Hiện
       data.push({
         author: String(r[2]),
         relation: String(r[3] || ''),
@@ -337,6 +338,62 @@ function saveRsvp_(b) {
   return { success: true };
 }
 
+// ---------------------------------------------------------------------------
+// Lọc từ ngữ thô tục / có ý phá trong lời chúc (bản giống huong-b/js/common/profanity.js).
+// Lời chúc có từ không phù hợp vẫn được lưu để chủ thiệp xem, nhưng cột "Hiện" để trống (không lên thiệp).
+// ---------------------------------------------------------------------------
+var BAD_WORDS_VI = [
+    'địt', 'đjt', 'đụ má', 'đụ mẹ', 'đéo', 'lồn', 'buồi', 'cặc', 'đĩ', 'đỹ', 'điếm', 'phò', 'cave',
+    'đm', 'đmm', 'đcm', 'đkm', 'đmcs', 'vãi lồn', 'vãi đái', 'vãi', 'óc chó', 'đồ chó', 'thằng chó', 'con chó cái',
+    'mẹ mày', 'má mày', 'bố mày', 'cha mày', 'tổ cha', 'tiên sư', 'khốn nạn', 'mất dạy', 'súc vật', 'đồ ngu', 'ngu',
+    'ngu học', 'đần', 'điên à', 'cút', 'chết sớm', 'chết tiệt',
+    'ly hôn', 'ly dị', 'bỏ nhau', 'cắm sừng', 'ngoại tình', 'tiểu tam', 'đổ vỏ', 'đám ma', 'đám tang',
+];
+var BAD_WORDS_ASCII = [
+    'dm', 'dmm', 'dcm', 'dkm', 'dmcs', 'dit', 'ditme', 'dit me', 'dit cu', 'djt', 'dume', 'duma',
+    'vcl', 'vkl', 'vl', 'vcc', 'clgt', 'cmm', 'cmn', 'ccmm', 'loz', 'me may', 'ly hon', 'cam sung',
+    'fuck', 'fck', 'fuk', 'fuq', 'fking', 'fucking', 'motherfucker', 'shit', 'bullshit', 'bitch', 'bastard',
+    'asshole', 'ass', 'dick', 'cock', 'pussy', 'cunt', 'slut', 'whore', 'wtf', 'stfu', 'gtfo', 'damn',
+    'retard', 'idiot', 'stupid', 'moron', 'dumb', 'loser', 'sucker', 'jerk', 'porn', 'sex', 'sexy', 'nude', 'nigga',
+    'nigger', 'divorce', 'die', 'kill', 'hate you', 'go to hell',
+];
+var BAD_WORDS_COMPACT = ['fuck', 'shit', 'bitch', 'cunt', 'motherfuck', 'địt', 'đéo', 'lồn', 'buồi', 'cặc'];
+var BAD_LEET_ = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's', '!': 'i' };
+var BAD_BOUND_ = '[^\\p{L}\\p{N}]';
+
+function badRe_(words) {
+  return new RegExp('(^|' + BAD_BOUND_ + ')(' + words.map(function (w) { return w.replace(/ /g, BAD_BOUND_ + '+'); }).join('|') + ')(?=$|' + BAD_BOUND_ + ')', 'u');
+}
+function badSqueeze_(s) { return s.replace(/(\p{L})\1+/gu, '$1'); }
+function badNoDouble_(w) { return badSqueeze_(w) === w; }
+var BAD_RE_ = null;
+
+/** true nếu một trong các đoạn chữ có từ thô tục / có ý phá. */
+function hasBadWords_() {
+  if (!BAD_RE_) {
+    BAD_RE_ = {
+      vi: badRe_(BAD_WORDS_VI), viSq: badRe_(BAD_WORDS_VI.filter(badNoDouble_)),
+      as: badRe_(BAD_WORDS_ASCII), asSq: badRe_(BAD_WORDS_ASCII.filter(badNoDouble_)),
+      singles: /(?:^|[^\p{L}])(\p{L}(?:[^\p{L}\p{N}]+\p{L}(?!\p{L})){2,})/gu,
+    };
+  }
+  for (var i = 0; i < arguments.length; i++) {
+    var s = String(arguments[i] == null ? '' : arguments[i]).normalize('NFC').toLowerCase()
+      .replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
+      .replace(/(\p{L})\*+(?=\p{L})/gu, '$1')
+      .replace(/[0134578@$!]/g, function (c) { return BAD_LEET_[c] || c; });
+    if (!s.trim()) continue;
+    var plain = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize('NFC');
+    if (BAD_RE_.vi.test(s) || BAD_RE_.viSq.test(badSqueeze_(s)) || BAD_RE_.as.test(plain) || BAD_RE_.asSq.test(badSqueeze_(plain))) return true;
+    var groups = s.match(BAD_RE_.singles) || [];
+    for (var j = 0; j < groups.length; j++) {
+      var joined = badSqueeze_(groups[j].replace(/[^\p{L}]/gu, ''));
+      if (BAD_WORDS_COMPACT.some(function (w) { return joined.indexOf(w) >= 0; })) return true;
+    }
+  }
+  return false;
+}
+
 function saveWish_(b) {
   if (!isHumanRequest_(b)) return { success: true };
   var author = cleanText_(b.author, LIMITS.name);
@@ -346,11 +403,17 @@ function saveWish_(b) {
   if (String(b.text || '').trim().length > LIMITS.text) return { success: false, message: 'Lời chúc quá dài (tối đa 500 ký tự)' };
   var relation = cleanText_(b.relation, LIMITS.relation);
 
+  var bad = hasBadWords_(author, relation, text);
   var wishes = getSheet_(SHEETS.wishes);
-  var row = appendRowSafe_(wishes, [new Date(), normalizeCode_(b.code), safeCell_(author), safeCell_(relation), safeCell_(text), true], WISH_HEADERS.length);
+  var row = appendRowSafe_(wishes, [new Date(), normalizeCode_(b.code), safeCell_(author), safeCell_(relation), safeCell_(text), !bad], WISH_HEADERS.length);
   var showCell = wishes.getRange(row, WISH_HEADERS.length);
   showCell.insertCheckboxes();
-  showCell.check();
+  if (bad) {
+    showCell.uncheck();
+    showCell.setNote('Tự ẩn: có từ ngữ không phù hợp. Tick lại nếu thấy lời chúc vẫn ổn.');
+  } else {
+    showCell.check();
+  }
   CacheService.getScriptCache().remove(WISHES_CACHE_KEY);
   return { success: true };
 }

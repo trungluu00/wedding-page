@@ -4,6 +4,7 @@
 import { util } from '../../common/util.js';
 import { storage } from '../../common/storage.js';
 import { relativeTime, plainDate } from '../../common/format.js';
+import { hasBadWords } from '../../common/profanity.js';
 
 const { h, icon } = util;
 
@@ -271,8 +272,10 @@ export const forms = (client) => {
         }
         try {
             const res = await client.wishes();
-            // bỏ qua mục hỏng (null, thiếu tên / lời chúc) thay vì báo lỗi cả danh sách
-            cache = (Array.isArray(res?.data) ? res.data : []).filter((w) => w && typeof w === 'object' && w.author && w.text);
+            // bỏ qua mục hỏng (null, thiếu tên / lời chúc) và lời chúc có từ ngữ không phù hợp
+            cache = (Array.isArray(res?.data) ? res.data : [])
+                .filter((w) => w && typeof w === 'object' && w.author && w.text)
+                .filter((w) => !hasBadWords(w.author, w.relation, w.text));
             setList(cache);
         } catch {
             listEl.replaceChildren(h('p', { class: 'text-muted-c small m-0' }, 'Chưa tải được lời chúc, xin vui lòng tải lại trang sau.'));
@@ -316,6 +319,11 @@ export const forms = (client) => {
             }
             if (data.text.length < 2) {
                 util.notify('Xin vui lòng viết lời chúc.').error();
+                text.focus();
+                return;
+            }
+            if (hasBadWords(data.author, data.relation, data.text)) {
+                util.notify('Lời chúc có từ ngữ chưa phù hợp, xin vui lòng sửa lại giúp chúng tôi.').error();
                 text.focus();
                 return;
             }
