@@ -402,7 +402,9 @@ export const guest = (() => {
             if (!el) return;
             e.preventDefault();
             const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-            el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+            // Mục Mừng cưới: mở luôn phần tài khoản + QR trước, rồi tính vị trí sau khi trang đã dài thêm
+            if (el.id === 'gifts') openGifts();
+            window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY), behavior: reduce ? 'auto' : 'smooth' });
         });
 
         document.getElementById('album-more')?.addEventListener('click', (e) => {
@@ -411,6 +413,19 @@ export const guest = (() => {
         });
 
         const giftBody = document.getElementById('gift-body');
+        /**
+         * Mở ngay phần tài khoản mừng cưới (không hiệu ứng trượt) khi bấm "Mừng cưới" trên thanh điều hướng.
+         * Trả về true nếu vừa mở (trang dài thêm). Bootstrap Collapse đọc lớp "show" nên nút đóng/mở vẫn đúng.
+         */
+        const openGifts = () => {
+            if (!giftBody || giftBody.classList.contains('show')) return false;
+            giftBody.classList.add('show');
+            loadQr();
+            const toggle = document.getElementById('gift-toggle');
+            toggle?.setAttribute('aria-expanded', 'true');
+            toggle?.classList.remove('collapsed');
+            return true;
+        };
         if (giftBody) {
             giftBody.addEventListener('show.bs.collapse', loadQr);
             // Bootstrap không tải được: nút "Xem thông tin mừng cưới" tự mở / đóng phần tài khoản

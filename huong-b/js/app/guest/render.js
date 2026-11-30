@@ -426,16 +426,18 @@ const NAV = [
     ['couple', '#couple', 'fa-user-group', 'Cặp đôi'],
     ['events', '#events', 'fa-calendar-check', 'Sự kiện'],
     ['album', '#album', 'fa-images', 'Album'],
+    ['gifts', '#gifts', 'fa-gift', 'Mừng cưới'],
     ['rsvp', '#rsvp', 'fa-envelope-circle-check', 'Xác nhận'],
     ['wishes', '#wishes', 'fa-comments', 'Lời chúc'],
 ];
 
-const NAV_PRIORITY = ['hero', 'events', 'rsvp', 'wishes', 'couple', 'album'];
+const NAV_PRIORITY = ['hero', 'events', 'gifts', 'rsvp', 'wishes', 'couple', 'album'];
+const NAV_MAX = 6;
 
 export const renderNavbar = (present) => {
     const list = document.getElementById('navbar-list');
-    // Tối đa 5 mục cho vừa màn hình điện thoại; ưu tiên theo NAV_PRIORITY, hiển thị theo thứ tự trang.
-    const keep = new Set(NAV_PRIORITY.filter((k) => present.has(k)).slice(0, 5));
+    // Tối đa NAV_MAX mục cho vừa màn hình điện thoại; ưu tiên theo NAV_PRIORITY, hiển thị theo thứ tự trang.
+    const keep = new Set(NAV_PRIORITY.filter((k) => present.has(k)).slice(0, NAV_MAX));
     const items = NAV.filter(([k]) => keep.has(k));
     if (items.length < 2) {
         document.getElementById('navbar-menu')?.remove();
