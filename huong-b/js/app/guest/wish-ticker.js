@@ -1,5 +1,6 @@
 // Lời chúc hiện khi khách mở thiệp: thẻ thông báo ở góc trên, kiểu "đẩy" — lời chúc mới hiện ở trên cùng,
-// đẩy lời chúc trước xuống dưới; luôn có tối đa 2 thẻ. Bấm thẻ để tới sổ lưu bút, bấm × để tắt.
+// đẩy lời chúc trước xuống dưới; luôn có tối đa 2 thẻ. Hết danh sách thì trộn lại và chạy lại từ đầu (lặp vòng).
+// Bấm thẻ để tới sổ lưu bút, bấm × để tắt.
 // Tạm dừng khi tab ẩn, đang mở ảnh / modal, đang xem sổ lưu bút, hoặc khách đang gõ vào ô nhập.
 import { util } from '../../common/util.js';
 
@@ -7,7 +8,14 @@ const FIRST_DELAY_MS = 2000;
 const EVERY_MS = 3000; // cứ 3 giây có thêm một lời chúc
 const LIFE_MS = 6500; // mỗi thẻ ở lại ~6 giây (nên thường thấy 2 thẻ cùng lúc)
 const VISIBLE = 2;
-const MAX_ITEMS = 16; // số lời chúc tối đa mỗi lần mở thiệp
+
+const shuffle = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+};
 
 export const wishTicker = () => {
     const { h, icon } = util;
@@ -40,7 +48,6 @@ export const wishTicker = () => {
         card.classList.remove('is-in');
         setTimeout(() => {
             card.remove();
-            if (stack && !stack.children.length && shown >= Math.min(MAX_ITEMS, list.length)) stop();
         }, reduceMotion ? 0 : 400);
     };
 
@@ -48,12 +55,16 @@ export const wishTicker = () => {
         if (stopped || !stack) {
             return;
         }
-        if (shown >= Math.min(MAX_ITEMS, list.length)) {
-            return; // các thẻ còn lại tự mờ đi theo thời gian, thẻ cuối gỡ xong thì dừng hẳn
-        }
         if (paused()) {
             timer = setTimeout(show, 1000);
             return;
+        }
+        if (shown >= list.length) {
+            // Hết một vòng: trộn lại rồi chạy tiếp từ đầu (tránh lặp đúng lời chúc vừa hiện)
+            const last = list[list.length - 1];
+            shuffle(list);
+            if (list.length > 1 && list[0] === last) [list[0], list[1]] = [list[1], list[0]];
+            shown = 0;
         }
         const w = list[shown++];
         const close = h('button', {
@@ -106,10 +117,7 @@ export const wishTicker = () => {
             return;
         }
         // Trộn thứ tự để mỗi lần mở thiệp thấy lời chúc khác nhau
-        for (let i = list.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [list[i], list[j]] = [list[j], list[i]];
-        }
+        shuffle(list);
         if ('IntersectionObserver' in window) {
             new IntersectionObserver((entries) => {
                 guestbookVisible = entries.some((en) => en.isIntersecting);
