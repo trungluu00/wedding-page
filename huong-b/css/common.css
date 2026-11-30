@@ -180,13 +180,50 @@ body {
 }
 
 .nav-link {
+    position: relative;
     color: var(--c-muted);
-    padding: 0.5rem 0 !important;
+    padding: 0.25rem 0 0.5rem !important;
+    transition: color 0.2s ease;
 }
 
-.nav-link.active,
-.nav-link:hover {
+/* Biểu tượng nằm trong một "viên thuốc"; mục đang xem có nền màu nhạt + vạch nhỏ ở mép trên */
+.navbar .nav-link > i {
+    display: block;
+    width: 3.1rem;
+    height: 1.6rem;
+    line-height: 1.6rem;
+    margin: 0 auto 0.1rem;
+    border-radius: 999px;
+    transition: background-color 0.25s ease, transform 0.25s ease;
+}
+
+.nav-link.active {
     color: var(--c-primary) !important;
+    font-weight: 700;
+}
+
+.navbar .nav-link.active > i {
+    background-color: rgba(var(--c-primary-rgb), 0.15);
+    transform: scale(1.06);
+}
+
+.navbar .nav-link.active::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    width: 1.6rem;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background-color: var(--c-primary);
+    transform: translateX(-50%);
+}
+
+/* Chỉ đổi màu khi rê chuột thật (trên điện thoại :hover bị "dính" sau khi chạm, dễ nhầm là mục đang xem) */
+@media (hover: hover) {
+    .nav-link:hover {
+        color: var(--c-primary) !important;
+    }
 }
 
 /* --- Thông báo nhỏ (thay cho alert()) ---

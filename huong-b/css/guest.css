@@ -847,17 +847,16 @@ body.rsvp-cta-on #main {
     right: 5.6rem;
 }
 
-/* Mục "Xác nhận" trên thanh điều hướng: nổi bật cho tới khi khách đã gửi */
+/* Mục "Xác nhận" trên thanh điều hướng: chấm đỏ nhắc cho tới khi khách đã gửi
+ * (không đổi màu / đậm chữ để khỏi nhầm với mục đang xem) */
 .nav-link.nav-rsvp-todo {
     position: relative;
-    color: var(--c-primary) !important;
-    font-weight: 600;
 }
 .nav-link.nav-rsvp-todo::after {
     content: '';
     position: absolute;
-    top: 0.45rem;
-    left: calc(50% + 0.55rem);
+    top: 0.25rem;
+    left: calc(50% + 0.85rem);
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
@@ -869,8 +868,8 @@ body.rsvp-cta-on #main {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.35); }
 }
-.nav-link.nav-rsvp-done {
-    color: var(--c-accent) !important;
+.nav-link.nav-rsvp-done:not(.active) > i {
+    color: var(--c-accent);
 }
 
 /* QR mừng cưới: ảnh QR dọc của app ngân hàng hiện đủ chiều cao, vừa một màn hình điện thoại */
