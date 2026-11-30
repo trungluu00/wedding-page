@@ -407,9 +407,9 @@ const renderGifts = (cfg, ctx) => {
             own.length ? own.map(block) : restBlocks,
             own.length && restBlocks.length ? [
                 h('button', {
-                    type: 'button', class: 'btn btn-link btn-sm text-muted-c', id: 'gift-other-toggle',
+                    type: 'button', class: 'btn btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm mt-1 mb-2', id: 'gift-other-toggle',
                     'aria-expanded': 'false', 'aria-controls': 'gift-other',
-                }, icon('fa-chevron-down', 'me-1'), `Xem tài khoản ${rest.map((f) => (FAMILY_LABEL[f] ?? f).toLowerCase()).join(', ')}`),
+                }, icon('fa-qrcode', 'me-2'), `Xem mã QR ${rest.map((f) => (FAMILY_LABEL[f] ?? f).toLowerCase()).join(', ')}`),
                 h('div', { id: 'gift-other', class: 'd-none pt-2' }, restBlocks),
             ] : null));
     return sectionShell('gifts', { kicker: 'Mừng cưới', title: 'Hộp mừng cưới', alt: true },
