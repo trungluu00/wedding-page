@@ -439,6 +439,12 @@ export const guest = (() => {
             if (giftBody.classList.contains('show')) {
                 document.addEventListener('undangan.open', loadQr);
             }
+            // Tài khoản của nhà còn lại: ẩn sau nút nhỏ, bấm mới hiện (QR chỉ tải khi hiện)
+            document.getElementById('gift-other-toggle')?.addEventListener('click', (e) => {
+                document.getElementById('gift-other')?.classList.remove('d-none');
+                e.currentTarget.remove();
+                loadQr();
+            });
         }
 
         document.getElementById('button-theme')?.addEventListener('click', () => theme.change());

@@ -390,15 +390,28 @@ const renderGifts = (cfg, ctx) => {
     const order = ctx.side === 'nha-gai' ? ['nha-gai', 'nha-trai'] : ['nha-trai', 'nha-gai'];
     const families = [...new Set([...order, ...accounts.map((a) => a.family)])];
     const collapsed = cfg.gifts?.collapsed !== false;
+    const block = (f) => {
+        const list = accounts.filter((a) => a.family === f);
+        if (!list.length) return null;
+        return h('div', { class: 'mb-2' },
+            h('p', { class: 'section-kicker mb-2' }, FAMILY_LABEL[f] ?? f),
+            list.map((a) => accountCard(a, ctx)));
+    };
+    // Khách đã biết nhà (link ?t / ?g hoặc theo Sheet): chỉ hiện tài khoản nhà mình,
+    // nhà còn lại để sau nút nhỏ. Link chung / bạn chung: hiện cả hai nhà.
+    const own = families.filter((f) => f === ctx.side && accounts.some((a) => a.family === f));
+    const rest = own.length ? families.filter((f) => f !== ctx.side) : families;
+    const restBlocks = rest.map(block).filter(Boolean);
     const body = h('div', { id: 'gift-body', class: collapsed ? 'collapse' : 'collapse show' },
         h('div', { class: 'pt-3' },
-            families.map((f) => {
-                const list = accounts.filter((a) => a.family === f);
-                if (!list.length) return null;
-                return h('div', { class: 'mb-2' },
-                    h('p', { class: 'section-kicker mb-2' }, FAMILY_LABEL[f] ?? f),
-                    list.map((a) => accountCard(a, ctx)));
-            })));
+            own.length ? own.map(block) : restBlocks,
+            own.length && restBlocks.length ? [
+                h('button', {
+                    type: 'button', class: 'btn btn-link btn-sm text-muted-c', id: 'gift-other-toggle',
+                    'aria-expanded': 'false', 'aria-controls': 'gift-other',
+                }, icon('fa-chevron-down', 'me-1'), `Xem tài khoản ${rest.map((f) => (FAMILY_LABEL[f] ?? f).toLowerCase()).join(', ')}`),
+                h('div', { id: 'gift-other', class: 'd-none pt-2' }, restBlocks),
+            ] : null));
     return sectionShell('gifts', { kicker: 'Mừng cưới', title: 'Hộp mừng cưới', alt: true },
         h('p', { class: 'px-2' }, `Sự hiện diện của ${ctx.khach} là món quà quý giá nhất với chúng tôi. Trường hợp không thể đến dự, xin mời xem thông tin mừng cưới dưới đây.`),
         collapsed ? h('button', {

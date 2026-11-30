@@ -851,9 +851,9 @@ body.rsvp-cta-on #main {
     color: var(--c-accent) !important;
 }
 
-/* QR mừng cưới to hơn; ảnh QR dọc của app ngân hàng hiện đủ chiều cao */
+/* QR mừng cưới: ảnh QR dọc của app ngân hàng hiện đủ chiều cao, vừa một màn hình điện thoại */
 .qr-img {
-    width: 16rem;
+    width: 13.5rem;
     aspect-ratio: auto;
     height: auto;
 }
